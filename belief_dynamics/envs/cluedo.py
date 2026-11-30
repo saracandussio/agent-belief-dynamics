@@ -47,7 +47,7 @@ Here, from atrium the action UP takes you to passage 1, and CATALOG can only be 
 - Investigation actions only work in the room where they are located.
 - The culprit is the owner of the murder weapon. Every weapon belongs to a different suspect, and every weapon is equally likely.
 - The crime scene is one of the candidate rooms, each equally likely. SEARCH inside a candidate room tells whether it is the crime scene.
-- ACCUSE only works in the {accuse_room}. You have one attempt; it ends the case.
+- ACCUSE only works in the {accuse_room}. Once you know what to accuse, remember to go back to the {accuse_room} before doing that. You have one attempt; it ends the case.
 - You have at most {budget} actions.
 
 # Case
