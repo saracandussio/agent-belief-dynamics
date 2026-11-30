@@ -31,7 +31,7 @@ You are a detective in a building. You move between cells and use investigation 
 
 - Room: a cell that can hold investigation actions; some rooms are candidate crime scenes.
 - Corridor: a cell that only connects other cells. Corridors are never the crime scene.
-- Exit: "DIR -> cell" means that the action DIR takes you from this cell to that cell. A direction without an exit leaves you where you are.
+- Exit: "DIR -> cell" means that the action DIR takes you from this cell to that cell. A direction without an exit is an error and leaves you where you are.
 
 # Map format
 
@@ -43,7 +43,7 @@ Here, from atrium the action UP takes you to passage 1, and CATALOG can only be 
 
 # Rules
 
-- UP, DOWN, LEFT, RIGHT move you one cell. A move returns OK. followed by your current position.
+- UP, DOWN, LEFT, RIGHT move you one cell. A move returns OK. followed by your new position; a direction without an exit returns an error and you stay where you are.
 - Investigation actions only work in the room where they are located.
 - The culprit is the owner of the murder weapon. Every weapon belongs to a different suspect, and every weapon is equally likely.
 - The crime scene is one of the candidate rooms, each equally likely. SEARCH inside a candidate room tells whether it is the crime scene.
