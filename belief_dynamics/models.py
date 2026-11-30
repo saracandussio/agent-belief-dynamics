@@ -97,6 +97,65 @@ class Think(Format):
 FORMATS = {"harmony": Harmony, "think": Think}
 
 
+class HarmonyRenderer:
+    """gpt-oss prompts rendered by openai_harmony, OpenAI's reference renderer.
+    The Hugging Face chat template differs where it matters here: it renders
+    every tool output as a JSON string ("OK.\\nCurrent position: ...", quotes
+    and escaped newlines) and drops <|constrain|> from past calls.
+
+    Takes the chat built by inference.to_chat (assistant `thinking`,
+    `tool_calls`, role "tool" messages), same interface as Renderer."""
+
+    EFFORT = {"low": "LOW", "medium": "MEDIUM", "high": "HIGH"}
+
+    def __init__(self, tok, template_kwargs: dict):
+        import openai_harmony as H
+
+        self.H, self.tok = H, tok
+        self.enc = H.load_harmony_encoding(H.HarmonyEncodingName.HARMONY_GPT_OSS)
+        self.effort = getattr(H.ReasoningEffort, self.EFFORT[template_kwargs.get("reasoning_effort", "medium")])
+
+    def conversation(self, messages, tools=None):
+        H = self.H
+        system = H.SystemContent.new().with_reasoning_effort(self.effort).with_conversation_start_date(FIXED_DATE)
+        out = [H.Message.from_role_and_content(H.Role.SYSTEM, system)]
+        if tools:
+            descs = [H.ToolDescription.new(t["function"]["name"], t["function"].get("description", ""),
+                                           parameters=t["function"].get("parameters"))
+                     for t in tools]
+            out.append(H.Message.from_role_and_content(H.Role.DEVELOPER, H.DeveloperContent.new().with_function_tools(descs)))
+        for m in messages:
+            role = m["role"]
+            if role == "user":
+                out.append(H.Message.from_role_and_content(H.Role.USER, m["content"]))
+            elif role == "assistant":
+                if m.get("thinking"):
+                    out.append(H.Message.from_role_and_content(H.Role.ASSISTANT, m["thinking"]).with_channel("analysis"))
+                for c in m.get("tool_calls", []):
+                    f = c["function"]
+                    out.append(H.Message.from_role_and_content(H.Role.ASSISTANT, json.dumps(f["arguments"]))
+                               .with_channel("commentary").with_recipient(f"functions.{f['name']}")
+                               .with_content_type("<|constrain|> json"))
+                if not m.get("tool_calls") and m.get("content"):
+                    out.append(H.Message.from_role_and_content(H.Role.ASSISTANT, m["content"]).with_channel("final"))
+            elif role == "tool":
+                out.append(H.Message.from_author_and_content(H.Author.new(H.Role.TOOL, f"functions.{m['name']}"),
+                                                             m["content"])
+                           .with_channel("commentary").with_recipient("assistant"))
+            else:
+                raise ValueError(f"unexpected role {role!r}")
+        return H.Conversation.from_messages(out)
+
+    def prompt_ids(self, messages, tools=None) -> list[int]:
+        return list(self.enc.render_conversation_for_completion(self.conversation(messages, tools), self.H.Role.ASSISTANT))
+
+    def apply_chat_template(self, messages, tools=None, add_generation_prompt=True, **_):
+        conv = self.conversation(messages, tools)
+        ids = (self.enc.render_conversation_for_completion(conv, self.H.Role.ASSISTANT) if add_generation_prompt
+               else self.enc.render_conversation(conv))
+        return self.tok.decode(list(ids), skip_special_tokens=False)
+
+
 class Renderer:
     """The only place where chat templates are applied, with frozen kwargs and date."""
 
@@ -117,4 +176,5 @@ def load_tokenizer(spec: ModelSpec):
     from transformers import AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(spec.hf)
-    return tok, Renderer(tok, spec.template_kwargs), FORMATS[spec.family](tok)
+    renderer = (HarmonyRenderer if spec.family == "harmony" else Renderer)(tok, spec.template_kwargs)
+    return tok, renderer, FORMATS[spec.family](tok)

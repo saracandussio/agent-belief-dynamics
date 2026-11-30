@@ -28,3 +28,18 @@ def test_history_renders_tool_call_output_and_reasoning():
     assert "AUTOPSY" in text and "Current position: morgue." in text
     assert "I go up first." in text  # reasoning of the earlier tool call, same user turn
     assert ("functions.UP" in text) if SPEC.family == "harmony" else ('"name": "UP"' in text)
+
+
+# reference: OpenAI's openai_harmony on the same conversation (pilot, 30/11)
+HARMONY_REFERENCE = ("<|start|>user<|message|>task<|end|><|start|>assistant<|channel|>analysis<|message|>Go up.<|end|>"
+                     "<|start|>assistant to=functions.UP<|channel|>commentary <|constrain|> json<|message|>{}<|call|>"
+                     "<|start|>functions.UP to=assistant<|channel|>commentary<|message|>OK.\nCurrent position: morgue.<|end|>"
+                     "<|start|>assistant")
+
+
+@pytest.mark.skipif(SPEC.family != "harmony", reason="gpt-oss only")
+def test_gpt_oss_renders_like_openai_harmony():
+    tok, renderer, fmt = load_tokenizer(SPEC)
+    text = renderer.apply_chat_template(to_chat(CONV, [{"reasoning": "Go up.", "text": ""}], fmt), tools=TOOLS)
+    assert text[text.index("<|start|>user"):] == HARMONY_REFERENCE  # raw tool output, <|constrain|> kept
+    assert "Current date: 2026-01-01" in text and "Reasoning: low" in text
