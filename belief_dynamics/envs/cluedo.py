@@ -72,18 +72,26 @@ At every turn, call exactly one of the available tools. Do not answer with plain
 
 {placeholder}"""
 
+MOVE_RULE = ("- UP, DOWN, LEFT, RIGHT move you one cell. A move returns OK. followed by your new position; "
+             "a direction without an exit returns an error and you stay where you are.")
+MOVE_RULE_MAP = MOVE_RULE + " Every move also returns the map, with your cell marked \"you are here\"."
+
 OTHER = "__other__"
 
 
 class Cluedo:
     name = "cluedo"
 
-    def __init__(self, maps: tuple = ("map_a",), transforms: tuple = ("id",)):
-        self.maps, self.transforms = list(maps), list(transforms)
-        P.TEMPLATE = TEMPLATE  # cluedo's prompt_template() reads it at call time
+    def __init__(self, maps: tuple = ("map_a",), transforms: tuple = ("id",), move_feedback: str = "position"):
+        """move_feedback: what a move returns besides OK. or the error:
+        "position" (the current cell) or "map" (also the whole map)."""
+        assert move_feedback in ("position", "map")
+        self.maps, self.transforms, self.move_feedback = list(maps), list(transforms), move_feedback
+        # cluedo's prompt_template() reads P.TEMPLATE at call time
+        P.TEMPLATE = TEMPLATE if move_feedback == "position" else TEMPLATE.replace(MOVE_RULE, MOVE_RULE_MAP)
 
     def config(self) -> dict:
-        return {"maps": self.maps, "transforms": self.transforms}
+        return {"maps": self.maps, "transforms": self.transforms, "move_feedback": self.move_feedback}
 
     # episodes -------------------------------------------------------------
     def keys(self, n_worlds, rollouts, seed):
@@ -107,7 +115,8 @@ class Cluedo:
     def run(self, key, policy, *, replay=None, interventions=None):
         spec, solver = self._spec(key["map"], key["transform"])
         return cluedo_run(spec, self._world(key), policy, solver=solver, replay=replay,
-                          interventions=interventions, meta={"key": key, **self.config()})
+                          interventions=interventions, meta={"key": key, **self.config()},
+                          move_feedback=self.move_feedback)
 
     def tools(self, key):
         """cluedo's own tool schemas (prompt.tool_schemas), in OpenAI function format."""

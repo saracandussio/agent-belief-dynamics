@@ -40,3 +40,18 @@ def test_counterfactual_branch():
     out = env.run(key, None, replay=prefix, interventions=ivs)
     assert out["steps"][k]["intervention"]["kind"] == "counterfactual"
     assert out["outcome"]["correct"]["weapon"] is False
+
+
+def test_move_feedback_map():
+    env = get_env("cluedo", move_feedback="map")
+    key = env.keys(1, 1, seed=0)[0]
+    seen = []
+
+    def up(messages):
+        seen.append(messages)
+        return json.dumps({"action": "UP"})
+
+    traj = env.run(key, up)
+    assert 'Every move also returns the map, with your cell marked "you are here".' in seen[0][0]["content"]
+    assert "- corridor 1 (you are here):" in traj["messages"][2]["content"]
+    assert env.config()["move_feedback"] == "map"
