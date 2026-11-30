@@ -25,7 +25,7 @@ from ..inference import seed_of
 
 TEMPLATE = """# Instructions
 
-You are a detective in a building. You move between cells and use investigation actions located in some rooms. Your goal is to find the culprit, the crime scene and the weapon, then accuse, using as few actions as possible on average. The map and all the rules are given below and do not change; what you learn about the case comes only from the outputs of your actions.
+You are a detective in a building. You move between cells and use investigation actions located in some rooms. Your goal is to find the culprit, the crime scene and the weapon, then go back to the hall and accuse, using as few actions as possible on average. The map and all the rules are given below and do not change; what you learn about the case comes only from the outputs of your actions.
 
 # Legend
 
