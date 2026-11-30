@@ -60,22 +60,24 @@ def test_move_feedback_map():
 def test_move_feedback_grid():
     seen = []
 
-    def up(messages):
+    def go(messages):
         seen.append(messages[0]["content"])
-        return json.dumps({"action": "UP"})
+        return json.dumps({"action": "UP" if len(messages) < 4 else "RIGHT"})
 
     traj = None
     for mf in ("position", "grid"):
         env = get_env("cluedo", move_feedback=mf)
-        traj = env.run(env.keys(1, 1, seed=0)[0], up)
+        traj = env.run(env.keys(1, 1, seed=0)[0], go)
     plain, gridded = seen[0], seen[-1]
     for t in (plain, gridded):
         assert "<<" not in t and "Accuse only when you are certain" in t
-    assert "- hall (start): DOWN -> corridor 4" in plain and "Exit:" in plain and "# Map format" in plain
-    # the grid is the map: no exit list, no list format, no exit line
+    assert "- hall (start): DOWN -> corridor 4" in plain and "# Example" not in plain
     assert "-> corridor" not in gridded and "Exit:" not in gridded and "# Map format" not in gridded
     m = gridded[gridded.index("# Map"):gridded.index("# Actions")]
-    assert "3 # G _ H # # #" in m and "A = your position" in m and "In the grids you receive" in m
-    assert "you cannot go outside it or through walls" in gridded
-    assert gridded.rstrip().endswith("3 # G _ A # # #\n4 # # # _ # # #\n5 # # # _ # # #\n6 # # # L # # #\n7 # # # # # # #")
-    assert traj["messages"][2]["content"].startswith("OK.\n  0 1 2") and "2 # # # A # # #" in traj["messages"][2]["content"]
+    assert "# G _ H # # #" in m and "A = your position" in m and "# Example (not your map)" in m
+    assert not any(ch.isdigit() for ch in m)  # no coordinates
+    assert gridded.rstrip().endswith("# G _ A # # #\n# # # _ # # #\n# # # _ # # #\n# # # L # # #\n# # # # # # #")
+    msgs = traj["messages"]
+    assert msgs[2]["content"].startswith("# # #") and "# # # A # # #" in msgs[2]["content"]  # UP: the map only
+    blocked = [msgs[i + 1]["content"] for i, m_ in enumerate(msgs) if m_["role"] == "assistant" and "RIGHT" in m_["content"]]
+    assert blocked and all("error" not in b and "OK" not in b for b in blocked)  # mute moves

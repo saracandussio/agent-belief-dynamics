@@ -77,8 +77,8 @@ MOVE_RULE = ("- UP, DOWN, LEFT, RIGHT move you one cell. A move returns OK. foll
              "a direction without an exit returns an error and you stay where you are.")
 MOVE_RULE_MAP = MOVE_RULE + " Every move also returns the map, with your cell marked \"you are here\"."
 
-MOVE_RULE_GRID = ("- UP, DOWN, LEFT, RIGHT move you one cell. A move returns OK. followed by the grid with your "
-                  "position (A); a direction without an exit returns an error and you stay where you are.")
+MOVE_RULE_GRID = ("- UP, DOWN, LEFT, RIGHT move you one cell. After every move you receive the map again, "
+                  "with your position (A). Moving into a wall (#) leaves you where you are.")
 WALLS_RULE = ("- You can only move to an adjacent cell that is not a wall (#). The building is surrounded by walls: "
               "you cannot go outside it or through walls.\n")
 EXIT_LINE = ('\n- Exit: "DIR -> cell" means that the action DIR takes you from this cell to that cell. '
@@ -86,11 +86,50 @@ EXIT_LINE = ('\n- Exit: "DIR -> cell" means that the action DIR takes you from t
 MAP_LIST = "# Map\n\n{map}\n"
 GRID_MAP = """# Map
 
-The building drawn as a grid: one symbol per cell, with row and column numbers. UP moves you one row up, DOWN one row down, LEFT and RIGHT one column. In the grids you receive, your position is shown as A.
+The building drawn as a grid, one symbol per cell. UP moves you to the cell above, DOWN to the cell below, LEFT and RIGHT to the cells on the sides. In the maps you receive, your position is shown as A.
 
 {grid}
 
 Legend: {grid_legend}.
+
+# Example (not your map)
+
+Legend of the example: # = wall, _ = corridor, P = pantry, W = workshop, A = your position.
+
+You start here:
+# # # # #
+# P _ W #
+# # _ # #
+# # A # #
+# # # # #
+
+After UP:
+# # # # #
+# P _ W #
+# # A # #
+# # _ # #
+# # # # #
+
+After LEFT, a wall: the map does not change and you stay where you are.
+# # # # #
+# P _ W #
+# # A # #
+# # _ # #
+# # # # #
+
+After UP:
+# # # # #
+# P A W #
+# # _ # #
+# # _ # #
+# # # # #
+
+After LEFT you are in the pantry, so A covers P:
+# # # # #
+# A _ W #
+# # _ # #
+# # _ # #
+# # # # #
 """
 
 OTHER = "__other__"
