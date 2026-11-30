@@ -41,12 +41,16 @@ def label(call: dict) -> str:
 
 
 def success(outcome: Optional[dict]) -> Optional[bool]:
+    """Solved on the true world. An episode that ended without an answer
+    (budget exhausted, gave up) is a failure, not missing data."""
     if not outcome:
         return None
     if "success" in outcome:
         return bool(outcome["success"])
     c = outcome.get("correct")
-    return all(c.values()) if isinstance(c, dict) and c else None
+    if isinstance(c, dict) and c:
+        return all(c.values())
+    return False if outcome.get("status") in ("budget_exhausted", "gave_up") else None
 
 
 def edit_distance(a: list, b: list) -> float:

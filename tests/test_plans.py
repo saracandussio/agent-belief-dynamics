@@ -20,6 +20,7 @@ def test_optimality_and_success():
     assert is_optimal({"agent_action": "UP"}) is None
     assert success({"correct": {"weapon": True, "scene": False}}) is False
     assert success({"success": True}) is True and success(None) is None
+    assert success({"status": "budget_exhausted"}) is False and success({"status": "gave_up"}) is False
 
 
 def test_edit_distance():

@@ -137,14 +137,18 @@ OTHER = "__other__"
 class Cluedo:
     name = "cluedo"
 
-    def __init__(self, maps: tuple = ("map_a",), transforms: tuple = ("id",), move_feedback: str = "position"):
+    def __init__(self, maps: tuple = ("map_a",), transforms: tuple = ("id",), move_feedback: str = "position",
+                 give_up_after: int | None = 3):
         """move_feedback: how the agent's position is shown, at the start and
         after every move: "position" (Current position: X.), "map" (that plus
         the whole map) or "grid" (the map drawn as a grid with the agent as A,
         as in Arghal et al.; the prompt also gets the grid, its legend and the
-        rule that walls and the outside cannot be crossed)."""
+        rule that walls and the outside cannot be crossed).
+        give_up_after: end the episode ("gave_up") after this many consecutive
+        turns without a valid tool call; None = never."""
         assert move_feedback in ("position", "map", "grid")
         self.maps, self.transforms, self.move_feedback = list(maps), list(transforms), move_feedback
+        self.give_up_after = give_up_after
         rule = {"position": MOVE_RULE, "map": MOVE_RULE_MAP, "grid": MOVE_RULE_GRID}[move_feedback]
         t = TEMPLATE.replace(MOVE_RULE, rule)
         if move_feedback == "grid":  # the grid is the map: no exit list, no list format, walls rule
@@ -155,7 +159,8 @@ class Cluedo:
         P.TEMPLATE = t.replace("<<WALLS>>", "")  # cluedo's prompt_template() reads P.TEMPLATE at call time
 
     def config(self) -> dict:
-        return {"maps": self.maps, "transforms": self.transforms, "move_feedback": self.move_feedback}
+        return {"maps": self.maps, "transforms": self.transforms, "move_feedback": self.move_feedback,
+                "give_up_after": self.give_up_after}
 
     # episodes -------------------------------------------------------------
     def keys(self, n_worlds, rollouts, seed):
@@ -180,7 +185,7 @@ class Cluedo:
         spec, solver = self._spec(key["map"], key["transform"])
         return cluedo_run(spec, self._world(key), policy, solver=solver, replay=replay,
                           interventions=interventions, meta={"key": key, **self.config()},
-                          move_feedback=self.move_feedback)
+                          move_feedback=self.move_feedback, give_up_after=self.give_up_after)
 
     def tools(self, key):
         """cluedo's own tool schemas (prompt.tool_schemas), in OpenAI function format."""

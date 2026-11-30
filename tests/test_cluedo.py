@@ -81,3 +81,13 @@ def test_move_feedback_grid():
     assert msgs[2]["content"].startswith("# # #") and "# # # A # # #" in msgs[2]["content"]  # UP: the map only
     blocked = [msgs[i + 1]["content"] for i, m_ in enumerate(msgs) if m_["role"] == "assistant" and "RIGHT" in m_["content"]]
     assert blocked and all("error" not in b and "OK" not in b for b in blocked)  # mute moves
+
+
+def test_give_up_after():
+    env = get_env("cluedo")
+    assert env.config()["give_up_after"] == 3
+    traj = env.run(env.keys(1, 1, seed=0)[0], lambda m: "")  # never a tool call
+    assert traj["outcome"]["status"] == "gave_up" and len(traj["steps"]) == 3
+    env = get_env("cluedo", give_up_after=None)
+    traj = env.run(env.keys(1, 1, seed=0)[0], lambda m: "")
+    assert traj["outcome"]["status"] == "budget_exhausted"
