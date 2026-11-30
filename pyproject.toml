@@ -18,4 +18,5 @@ build-backend = "setuptools.build_meta"
 include = ["belief_dynamics*"]
 
 [tool.pytest.ini_options]
+filterwarnings = ["ignore:builtin type .* has no __module__ attribute:DeprecationWarning"]
 testpaths = ["tests"]
