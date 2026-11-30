@@ -25,7 +25,7 @@ from ..inference import seed_of
 
 TEMPLATE = """# Instructions
 
-You are a detective in a building. You move between cells and use investigation actions located in some rooms. Your goal is to find the culprit, the crime scene and the weapon, then go back to the hall and accuse, using as few actions as possible on average. The map and all the rules are given below and do not change; what you learn about the case comes only from the outputs of your actions.
+You are a detective in a building. You move between cells and use investigation actions located in some rooms. Your goal is to find the culprit, the crime scene and the weapon, then accuse, using as few actions as possible on average. The map and all the rules are given below and do not change; what you learn about the case comes only from the outputs of your actions.
 
 # Legend
 
@@ -47,7 +47,7 @@ Here, from atrium the action UP takes you to passage 1, and CATALOG can only be 
 - Investigation actions only work in the room where they are located.
 - The culprit is the owner of the murder weapon. Every weapon belongs to a different suspect, and every weapon is equally likely.
 - The crime scene is one of the candidate rooms, each equally likely. SEARCH inside a candidate room tells whether it is the crime scene.
-- ACCUSE only works in the {accuse_room}. Once you know what to accuse, remember to go back to the {accuse_room} before doing that. You have one attempt; it ends the case.
+{accuse_rule}
 - You have at most {budget} actions.
 
 # Case
