@@ -1,0 +1,21 @@
+[project]
+name = "agent-belief-dynamics"
+version = "0.1.0"
+description = "Mid-guess and belief-update dynamics of LLM agents in controlled environments"
+requires-python = ">=3.10"
+# environments are installed separately, e.g. pip install -e ../cluedo-world
+dependencies = ["fire", "transformers"]
+
+[project.optional-dependencies]
+gpu = ["vllm>=0.10.1"]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["belief_dynamics*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
