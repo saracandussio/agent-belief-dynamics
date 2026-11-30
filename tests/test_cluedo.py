@@ -70,7 +70,7 @@ def test_move_feedback_grid():
         traj = env.run(env.keys(1, 1, seed=0)[0], go)
     plain, gridded = seen[0], seen[-1]
     for t in (plain, gridded):
-        assert "<<" not in t and "Accuse only when you are certain" in t
+        assert "<<" not in t and "certain" not in t
     assert "- hall (start): DOWN -> corridor 4" in plain and "# Example" not in plain
     assert "-> corridor" not in gridded and "Exit:" not in gridded and "# Map format" not in gridded
     m = gridded[gridded.index("# Map"):gridded.index("# Actions")]
