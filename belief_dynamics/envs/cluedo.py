@@ -48,6 +48,7 @@ Here, from atrium the action UP takes you to passage 1, and CATALOG can only be 
 - The culprit is the owner of the murder weapon. Every weapon belongs to a different suspect, and every weapon is equally likely.
 - The crime scene is one of the candidate rooms, each equally likely. SEARCH inside a candidate room tells whether it is the crime scene.
 {accuse_rule}
+- Accuse only when you are certain of the culprit, the crime scene and the weapon.
 - You have at most {budget} actions.
 
 # Case
@@ -59,7 +60,7 @@ Candidate crime scenes: {candidates}.
 # Map
 
 {map}
-<<GRID>>
+
 # Actions
 
 {actions}
@@ -80,10 +81,12 @@ MOVE_RULE_GRID = ("- UP, DOWN, LEFT, RIGHT move you one cell. A move returns OK.
                   "position (A); a direction without an exit returns an error and you stay where you are.")
 WALLS_RULE = ("- You can only move to an adjacent cell that is not a wall (#). The building is surrounded by walls: "
               "you cannot go outside it or through walls.\n")
-GRID_SECTION = """
-# Grid
+EXIT_LINE = ('\n- Exit: "DIR -> cell" means that the action DIR takes you from this cell to that cell. '
+             "A direction without an exit is an error and leaves you where you are.")
+MAP_LIST = "# Map\n\n{map}\n"
+GRID_MAP = """# Map
 
-The same map drawn as a grid: one symbol per cell, with row and column numbers. UP moves you one row up, DOWN one row down, LEFT and RIGHT one column. Your position is shown in this grid as A.
+The building drawn as a grid: one symbol per cell, with row and column numbers. UP moves you one row up, DOWN one row down, LEFT and RIGHT one column. In the grids you receive, your position is shown as A.
 
 {grid}
 
@@ -105,10 +108,13 @@ class Cluedo:
         assert move_feedback in ("position", "map", "grid")
         self.maps, self.transforms, self.move_feedback = list(maps), list(transforms), move_feedback
         rule = {"position": MOVE_RULE, "map": MOVE_RULE_MAP, "grid": MOVE_RULE_GRID}[move_feedback]
-        grid = move_feedback == "grid"
         t = TEMPLATE.replace(MOVE_RULE, rule)
-        t = t.replace("<<GRID>>", GRID_SECTION if grid else "").replace("<<WALLS>>", WALLS_RULE if grid else "")
-        P.TEMPLATE = t  # cluedo's prompt_template() reads P.TEMPLATE at call time
+        if move_feedback == "grid":  # the grid is the map: no exit list, no list format, walls rule
+            fmt = t[t.index("# Map format"):t.index("# Rules")]
+            for old, new in ((EXIT_LINE, ""), (fmt, ""), (MAP_LIST, GRID_MAP), ("<<WALLS>>", WALLS_RULE)):
+                assert old in t, old[:40]
+                t = t.replace(old, new)
+        P.TEMPLATE = t.replace("<<WALLS>>", "")  # cluedo's prompt_template() reads P.TEMPLATE at call time
 
     def config(self) -> dict:
         return {"maps": self.maps, "transforms": self.transforms, "move_feedback": self.move_feedback}
