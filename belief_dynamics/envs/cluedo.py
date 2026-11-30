@@ -44,7 +44,7 @@ Here, from atrium the action UP takes you to passage 1, and CATALOG can only be 
 # Rules
 
 - UP, DOWN, LEFT, RIGHT move you one cell. A move returns OK. followed by your new position; a direction without an exit returns an error and you stay where you are.
-- Investigation actions only work in the room where they are located.
+<<WALLS>>- Investigation actions only work in the room where they are located.
 - The culprit is the owner of the murder weapon. Every weapon belongs to a different suspect, and every weapon is equally likely.
 - The crime scene is one of the candidate rooms, each equally likely. SEARCH inside a candidate room tells whether it is the crime scene.
 {accuse_rule}
@@ -59,7 +59,7 @@ Candidate crime scenes: {candidates}.
 # Map
 
 {map}
-
+<<GRID>>
 # Actions
 
 {actions}
@@ -76,6 +76,20 @@ MOVE_RULE = ("- UP, DOWN, LEFT, RIGHT move you one cell. A move returns OK. foll
              "a direction without an exit returns an error and you stay where you are.")
 MOVE_RULE_MAP = MOVE_RULE + " Every move also returns the map, with your cell marked \"you are here\"."
 
+MOVE_RULE_GRID = ("- UP, DOWN, LEFT, RIGHT move you one cell. A move returns OK. followed by the grid with your "
+                  "position (A); a direction without an exit returns an error and you stay where you are.")
+WALLS_RULE = ("- You can only move to an adjacent cell that is not a wall (#). The building is surrounded by walls: "
+              "you cannot go outside it or through walls.\n")
+GRID_SECTION = """
+# Grid
+
+The same map drawn as a grid: one symbol per cell, with row and column numbers. UP moves you one row up, DOWN one row down, LEFT and RIGHT one column. Your position is shown in this grid as A.
+
+{grid}
+
+Legend: {grid_legend}.
+"""
+
 OTHER = "__other__"
 
 
@@ -83,12 +97,18 @@ class Cluedo:
     name = "cluedo"
 
     def __init__(self, maps: tuple = ("map_a",), transforms: tuple = ("id",), move_feedback: str = "position"):
-        """move_feedback: what a move returns besides OK. or the error:
-        "position" (the current cell) or "map" (also the whole map)."""
-        assert move_feedback in ("position", "map")
+        """move_feedback: how the agent's position is shown, at the start and
+        after every move: "position" (Current position: X.), "map" (that plus
+        the whole map) or "grid" (the map drawn as a grid with the agent as A,
+        as in Arghal et al.; the prompt also gets the grid, its legend and the
+        rule that walls and the outside cannot be crossed)."""
+        assert move_feedback in ("position", "map", "grid")
         self.maps, self.transforms, self.move_feedback = list(maps), list(transforms), move_feedback
-        # cluedo's prompt_template() reads P.TEMPLATE at call time
-        P.TEMPLATE = TEMPLATE if move_feedback == "position" else TEMPLATE.replace(MOVE_RULE, MOVE_RULE_MAP)
+        rule = {"position": MOVE_RULE, "map": MOVE_RULE_MAP, "grid": MOVE_RULE_GRID}[move_feedback]
+        grid = move_feedback == "grid"
+        t = TEMPLATE.replace(MOVE_RULE, rule)
+        t = t.replace("<<GRID>>", GRID_SECTION if grid else "").replace("<<WALLS>>", WALLS_RULE if grid else "")
+        P.TEMPLATE = t  # cluedo's prompt_template() reads P.TEMPLATE at call time
 
     def config(self) -> dict:
         return {"maps": self.maps, "transforms": self.transforms, "move_feedback": self.move_feedback}

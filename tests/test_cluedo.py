@@ -55,3 +55,22 @@ def test_move_feedback_map():
     assert 'Every move also returns the map, with your cell marked "you are here".' in seen[0][0]["content"]
     assert "- corridor 1 (you are here):" in traj["messages"][2]["content"]
     assert env.config()["move_feedback"] == "map"
+
+
+def test_move_feedback_grid():
+    seen = []
+
+    def up(messages):
+        seen.append(messages[0]["content"])
+        return json.dumps({"action": "UP"})
+
+    traj = None
+    for mf in ("position", "grid"):
+        env = get_env("cluedo", move_feedback=mf)
+        traj = env.run(env.keys(1, 1, seed=0)[0], up)
+    plain, gridded = seen[0], seen[-1]
+    assert "# Grid" not in plain and "<<" not in plain and "<<" not in gridded
+    assert "# Grid" in gridded and "3 # G _ H # # #" in gridded and "A = your position" in gridded
+    assert "you cannot go outside it or through walls" in gridded
+    assert gridded.rstrip().endswith("3 # G _ A # # #\n4 # # # _ # # #\n5 # # # _ # # #\n6 # # # L # # #\n7 # # # # # # #")
+    assert traj["messages"][2]["content"].startswith("OK.\n  0 1 2") and "2 # # # A # # #" in traj["messages"][2]["content"]
