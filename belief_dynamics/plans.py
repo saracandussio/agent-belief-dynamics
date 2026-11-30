@@ -31,6 +31,26 @@ def is_optimal(step: dict) -> Optional[bool]:
     return (step["agent_action"], step.get("agent_args") or {}) in [read_action(o) for o in opts]
 
 
+def answer_kind(traj: dict, answer_tool: str = "ACCUSE") -> Optional[str]:
+    """How the episode's final answer relates to what the agent was told, by
+    the solver's optimal actions at that step (they include the answer only
+    when the evidence determines it, elimination included):
+      consistent           the evidence determined the answer and the agent gave it
+      contradicts_evidence the evidence determined the answer, the agent gave another
+      premature            the evidence did not determine the answer yet
+    None if the agent never answered (budget exhausted, gave up). After an
+    intervention the evidence is what the agent was told."""
+    for s in reversed(traj["steps"]):
+        if s.get("agent_action") != answer_tool:
+            continue
+        opts = [read_action(o) for o in s.get("optimal_actions") or []]
+        determined = [a for a in opts if a and a[0] == answer_tool]
+        if not determined:
+            return "premature"
+        return "consistent" if (answer_tool, s.get("agent_args") or {}) in determined else "contradicts_evidence"
+    return None
+
+
 def label(call: dict) -> str:
     """One string per call, arguments included: LEDGER(weapon=rope)."""
     if call["name"] is None:

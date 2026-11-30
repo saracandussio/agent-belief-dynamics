@@ -45,5 +45,6 @@ def test_intervene_and_compare(make_run):
         assert 0 <= r["next_action_tv"] <= 1
     assert summary["intervened_success"] <= summary["baseline_success"]
     assert summary["divergence_effect"] > 0  # energy distance: the intervention moves the plans
+    assert summary["baseline_answer_none"] == 1.0  # the toy env has no ACCUSE
     json.dumps(summary)
     assert compare(run, "book_cf")["n_points"] == summary["n_points"]  # idempotent

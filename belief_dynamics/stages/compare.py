@@ -18,6 +18,9 @@ tails of the plans after the intervened step are compared:
                      for what the agent was told (solver on K')
     tool_call_rate   share of turns with a well-formed tool call
     success          share of episodes solved (on the true world)
+    answer_*         share of episodes whose final answer is consistent with
+                     what the agent was told, contradicts it, or is premature
+                     (plans.answer_kind); answer_none = never answered
 
 Writes compare/<name>.jsonl (one row per branching point) and
 compare/<name>.summary.json (means over branching points).
@@ -31,7 +34,7 @@ from itertools import combinations, product
 from statistics import mean
 from typing import Optional
 
-from ..plans import edit_distance, label, plan, success
+from ..plans import answer_kind, edit_distance, label, plan, success
 
 
 def _mean(xs) -> Optional[float]:
@@ -56,6 +59,9 @@ def _side(recs: list, k: int) -> dict:
         "optimal_rate": _mean([c["optimal"] for t in tails for c in t]),
         "tool_call_rate": _mean([c["tool_call"] for t in tails for c in t]),
         "success": _mean([success(r["traj"].get("outcome")) for r in recs]),
+        **{f"answer_{k}": sum(answer_kind(r["traj"]) == v for r in recs) / len(recs)
+           for k, v in (("consistent", "consistent"), ("contradicts_evidence", "contradicts_evidence"),
+                        ("premature", "premature"), ("none", None))},
         "_seqs": seqs,
     }
 
@@ -103,7 +109,8 @@ def compare(run, name: str):
     for d in ("I_B", "B_B", "I_I", "effect"):
         summary[f"divergence_{d}"] = avg(["divergence", d])
     for side in ("intervened", "baseline"):
-        for m in ("length", "optimal_rate", "tool_call_rate", "success"):
+        for m in ("length", "optimal_rate", "tool_call_rate", "success", "answer_consistent",
+                  "answer_contradicts_evidence", "answer_premature", "answer_none"):
             summary[f"{side}_{m}"] = avg([side, m])
     with open(os.path.join(run.path, "compare", f"{name}.summary.json"), "w") as f:
         json.dump(summary, f, indent=2)

@@ -27,3 +27,20 @@ def test_edit_distance():
     assert edit_distance([], []) == 0
     assert edit_distance(["A", "B"], ["A", "B"]) == 0
     assert edit_distance(["A", "B", "C"], ["A", "C"]) == 1 / 3
+
+
+def test_answer_kind():
+    from belief_dynamics.plans import answer_kind
+
+    acc = '{"action": "ACCUSE", "culprit": "Davis", "scene": "greenhouse", "weapon": "rope"}'
+
+    def traj(args, optimal):
+        return {"steps": [{"agent_action": "UP", "optimal_actions": ['{"action": "UP"}']},
+                          {"agent_action": "ACCUSE", "agent_args": args, "optimal_actions": optimal}]}
+
+    right = {"culprit": "Davis", "scene": "greenhouse", "weapon": "rope"}
+    wrong = {"culprit": "Davis", "scene": "library", "weapon": "rope"}
+    assert answer_kind(traj(right, [acc])) == "consistent"
+    assert answer_kind(traj(wrong, [acc])) == "contradicts_evidence"   # e.g. scene known by elimination
+    assert answer_kind(traj(wrong, ['{"action": "SEARCH"}'])) == "premature"
+    assert answer_kind({"steps": [{"agent_action": "UP", "optimal_actions": []}]}) is None
